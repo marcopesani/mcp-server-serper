@@ -161,19 +161,44 @@ docker build -t mcp-server-serper .
 Then run the container with your Serper API key:
 
 ```bash
-docker run -e SERPER_API_KEY=your_api_key_here mcp-server-serper
+docker run --rm -p 3000:3000 \
+  -e SERPER_API_KEY=your_api_key_here \
+  -e MCP_AUTH_TOKEN=your_bearer_token_here \
+  mcp-server-serper
 ```
 
 Alternatively, if you have your environment variables in a `.env` file:
 
 ```bash
-docker run --env-file .env mcp-server-serper
+docker run --rm -p 3000:3000 --env-file .env mcp-server-serper
 ```
 
-For development, you might want to mount your source code as a volume:
+The Streamable HTTP MCP endpoint is available at `http://localhost:3000/mcp`.
+Clients must send `Authorization: Bearer <MCP_AUTH_TOKEN>`. The unauthenticated
+health endpoint is available at `http://localhost:3000/health`.
 
-```bash
-docker run -v $(pwd):/app --env-file .env mcp-server-serper
+Example VS Code configuration:
+
+```json
+{
+  "servers": {
+    "serper-search": {
+      "type": "http",
+      "url": "https://your-container-app.example/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:serperMcpToken}"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "id": "serperMcpToken",
+      "type": "promptString",
+      "description": "Serper MCP bearer token",
+      "password": true
+    }
+  ]
+}
 ```
 
-Note: Make sure to replace `your_api_key_here` with your actual Serper API key.
+Set both `SERPER_API_KEY` and `MCP_AUTH_TOKEN` as secrets in production.

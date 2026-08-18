@@ -5,7 +5,9 @@
  */
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { timingSafeEqual } from "node:crypto";
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
@@ -22,13 +24,18 @@ if (!serperApiKey) {
   throw new Error("SERPER_API_KEY environment variable is required");
 }
 
+const mcpAuthToken = process.env.MCP_AUTH_TOKEN;
+if (!mcpAuthToken) {
+  throw new Error("MCP_AUTH_TOKEN environment variable is required");
+}
+
 // Create Serper client, search tool, and prompts
 const serperClient = new SerperClient(serperApiKey);
 const searchTools = new SerperSearchTools(serperClient);
 const prompts = new SerperPrompts(searchTools);
 
-// Create MCP server
-const server = new Server(
+function createServer() {
+  const server = new Server(
   {
     name: "Serper MCP Server",
     version: "0.1.0",
@@ -39,7 +46,7 @@ const server = new Server(
       prompts: {}
     },
   }
-);
+  );
 
 /**
  * Handler that lists available tools.
@@ -266,12 +273,74 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
   return prompts.getPrompt(request.params.name, request.params.arguments || {});
 });
 
-/**
- * Start the server using stdio transport.
- */
+  return server;
+}
+
 async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+  const host = "0.0.0.0";
+  const port = Number.parseInt(process.env.PORT || "3000", 10);
+  const app = createMcpExpressApp({ host });
+
+  app.get("/health", (_request, response) => {
+    response.status(200).json({ status: "ok" });
+  });
+
+  app.use("/mcp", (request, response, next) => {
+    const authorization = request.get("authorization");
+    const expected = `Bearer ${mcpAuthToken}`;
+    const authorized = authorization !== undefined
+      && authorization.length === expected.length
+      && timingSafeEqual(Buffer.from(authorization), Buffer.from(expected));
+
+    if (!authorized) {
+      response.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    next();
+  });
+
+  app.post("/mcp", async (request, response) => {
+    const server = createServer();
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+    });
+
+    response.on("close", () => {
+      transport.close();
+      server.close();
+    });
+
+    try {
+      await server.connect(transport);
+      await transport.handleRequest(request, response, request.body);
+    } catch (error) {
+      console.error("Error handling MCP request:", error);
+      if (!response.headersSent) {
+        response.status(500).json({
+          jsonrpc: "2.0",
+          error: { code: -32603, message: "Internal server error" },
+          id: null,
+        });
+      }
+    }
+  });
+
+  app.all("/mcp", (_request, response) => {
+    response.status(405).json({
+      jsonrpc: "2.0",
+      error: { code: -32000, message: "Method not allowed" },
+      id: null,
+    });
+  });
+
+  app.listen(port, host, (error) => {
+    if (error) {
+      console.error("Failed to start server:", error);
+      process.exit(1);
+    }
+    console.log(`Serper MCP server listening on ${host}:${port}`);
+  });
 }
 
 main().catch((error) => {
