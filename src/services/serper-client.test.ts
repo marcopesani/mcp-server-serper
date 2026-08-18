@@ -1,5 +1,56 @@
-import { SerperClient } from './serper-client.js';
+import { createServer } from 'node:http';
+import { AddressInfo } from 'node:net';
+import { SERPER_SEARCH_ENDPOINTS, SerperClient } from './serper-client.js';
 import { ISearchParams } from '../types/serper.js';
+
+describe('SerperClient endpoint routing', () => {
+  it('routes every supported search type with authentication and parameters', async () => {
+    const requests: Array<{ path: string; apiKey: string | undefined; body: unknown }> = [];
+    const server = createServer((request, response) => {
+      let body = '';
+      request.setEncoding('utf8');
+      request.on('data', chunk => {
+        body += chunk;
+      });
+      request.on('end', () => {
+        requests.push({
+          path: request.url || '',
+          apiKey: request.headers['x-api-key'] as string | undefined,
+          body: JSON.parse(body),
+        });
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end('{}');
+      });
+    });
+
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+
+    try {
+      const address = server.address() as AddressInfo;
+      const client = new SerperClient('test-key', `http://127.0.0.1:${address.port}`);
+
+      for (const endpoint of SERPER_SEARCH_ENDPOINTS) {
+        await client.searchByType(endpoint, { q: 'test query', gl: 'at', hl: 'de' });
+      }
+
+      expect(requests.map(request => request.path)).toEqual(
+        SERPER_SEARCH_ENDPOINTS.map(endpoint => `/${endpoint}`)
+      );
+      expect(requests).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            apiKey: 'test-key',
+            body: { q: 'test query', gl: 'at', hl: 'de' },
+          }),
+        ])
+      );
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close(error => error ? reject(error) : resolve());
+      });
+    }
+  });
+});
 
 describe('SerperClient Query Building', () => {
   let client: SerperClient;

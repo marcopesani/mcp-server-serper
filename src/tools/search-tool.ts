@@ -1,4 +1,8 @@
-import { ISerperClient } from "../services/serper-client.js";
+import {
+  ISerperClient,
+  SerperSearchEndpoint,
+  SerperSearchResult,
+} from "../services/serper-client.js";
 import {
   ISearchParams,
   ISearchResult,
@@ -34,6 +38,19 @@ export class SerperSearchTools {
     } catch (error) {
       throw new Error(
         `SearchTool: failed to search for "${params.q}". ${error}`
+      );
+    }
+  }
+
+  async searchByType(
+    endpoint: SerperSearchEndpoint,
+    params: ISearchParams
+  ): Promise<SerperSearchResult> {
+    try {
+      return await this.serperClient.searchByType(endpoint, params);
+    } catch (error) {
+      throw new Error(
+        `SearchTool: ${endpoint} search failed for "${params.q}". ${error}`
       );
     }
   }

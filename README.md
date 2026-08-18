@@ -27,6 +27,18 @@ A TypeScript-based MCP server that provides web search and webpage scraping capa
     - `exact`: Exact phrase match
     - `exclude`: Terms to exclude from search results
     - `or`: Alternative terms (OR operator)
+
+- Specialized Google searches via Serper API:
+  - `google_images`
+  - `google_news`
+  - `google_maps`
+  - `google_places`
+  - `google_videos`
+  - `google_shopping`
+  - `google_scholar`
+  - `google_patents`
+  - `google_autocomplete`
+  - All specialized searches require `q` and accept the same optional region, language, location, pagination, time filter, autocorrection, and advanced operator parameters as `google_search`
   
 - `scrape` - Extract content from web pages
   - Get plain text and optional markdown content

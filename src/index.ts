@@ -18,6 +18,47 @@ import { SerperClient } from "./services/serper-client.js";
 import { SerperSearchTools } from "./tools/search-tool.js";
 import { SerperPrompts } from "./prompts/index.js";
 
+const ADDITIONAL_SEARCH_TOOLS = {
+  google_images: {
+    endpoint: "images",
+    description: "Search Google Images via Serper API.",
+  },
+  google_news: {
+    endpoint: "news",
+    description: "Search Google News via Serper API.",
+  },
+  google_maps: {
+    endpoint: "maps",
+    description: "Search Google Maps via Serper API.",
+  },
+  google_places: {
+    endpoint: "places",
+    description: "Search Google Places via Serper API.",
+  },
+  google_videos: {
+    endpoint: "videos",
+    description: "Search Google Videos via Serper API.",
+  },
+  google_shopping: {
+    endpoint: "shopping",
+    description: "Search Google Shopping via Serper API.",
+  },
+  google_scholar: {
+    endpoint: "scholar",
+    description: "Search Google Scholar via Serper API.",
+  },
+  google_patents: {
+    endpoint: "patents",
+    description: "Search Google Patents via Serper API.",
+  },
+  google_autocomplete: {
+    endpoint: "autocomplete",
+    description: "Retrieve Google autocomplete suggestions via Serper API.",
+  },
+} as const;
+
+type AdditionalSearchToolName = keyof typeof ADDITIONAL_SEARCH_TOOLS;
+
 // Initialize Serper client with API key from environment
 const serperApiKey = process.env.SERPER_API_KEY;
 if (!serperApiKey) {
@@ -147,6 +188,16 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           "Tool to perform web searches via Serper API and retrieve rich results. It is able to retrieve organic search results, people also ask, related searches, and knowledge graph.",
         inputSchema: searchInputSchema,
       },
+      ...Object.entries(ADDITIONAL_SEARCH_TOOLS).map(
+        ([name, { description }]) => ({
+          name,
+          description,
+          inputSchema: {
+            ...searchInputSchema,
+            required: ["q"],
+          },
+        })
+      ),
       {
         name: "scrape",
         description:
@@ -241,6 +292,51 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       } catch (error) {
         throw new Error(`Search failed: ${error}`);
       }
+    }
+
+    case "google_images":
+    case "google_news":
+    case "google_maps":
+    case "google_places":
+    case "google_videos":
+    case "google_shopping":
+    case "google_scholar":
+    case "google_patents":
+    case "google_autocomplete": {
+      const name = request.params.name as AdditionalSearchToolName;
+      const args = request.params.arguments || {};
+      if (!args.q) {
+        throw new Error("Search query is required");
+      }
+
+      const result = await searchTools.searchByType(
+        ADDITIONAL_SEARCH_TOOLS[name].endpoint,
+        {
+          q: String(args.q),
+          gl: args.gl as string | undefined,
+          hl: args.hl as string | undefined,
+          location: args.location as string | undefined,
+          num: args.num as number | undefined,
+          tbs: args.tbs as "qdr:h" | "qdr:d" | "qdr:w" | "qdr:m" | "qdr:y" | undefined,
+          page: args.page as number | undefined,
+          autocorrect: args.autocorrect as boolean | undefined,
+          site: args.site as string | undefined,
+          filetype: args.filetype as string | undefined,
+          inurl: args.inurl as string | undefined,
+          intitle: args.intitle as string | undefined,
+          related: args.related as string | undefined,
+          cache: args.cache as string | undefined,
+          before: args.before as string | undefined,
+          after: args.after as string | undefined,
+          exact: args.exact as string | undefined,
+          exclude: args.exclude as string | undefined,
+          or: args.or as string | undefined,
+        }
+      );
+
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+      };
     }
 
     case "scrape": {

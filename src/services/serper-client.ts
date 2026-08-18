@@ -6,12 +6,32 @@ import {
   IScrapeResult,
 } from "../types/serper.js";
 
+export const SERPER_SEARCH_ENDPOINTS = [
+  "search",
+  "images",
+  "news",
+  "maps",
+  "places",
+  "videos",
+  "shopping",
+  "scholar",
+  "patents",
+  "autocomplete",
+] as const;
+
+export type SerperSearchEndpoint = (typeof SERPER_SEARCH_ENDPOINTS)[number];
+export type SerperSearchResult = Record<string, unknown>;
+
 /**
  * Interface for Serper API client to allow mocking in tests.
  */
 export interface ISerperClient {
   /** Perform a web search using Serper API */
   search(params: ISearchParams): Promise<ISearchResult>;
+  searchByType(
+    endpoint: SerperSearchEndpoint,
+    params: ISearchParams
+  ): Promise<SerperSearchResult>;
   /** Scrape a URL using Serper API */
   scrape(params: IScrapeParams): Promise<IScrapeResult>;
 }
@@ -100,6 +120,13 @@ export class SerperClient implements ISerperClient {
   }
 
   async search(params: ISearchParams): Promise<ISearchResult> {
+    return (await this.searchByType("search", params)) as unknown as ISearchResult;
+  }
+
+  async searchByType(
+    endpoint: SerperSearchEndpoint,
+    params: ISearchParams
+  ): Promise<SerperSearchResult> {
     try {
       // Build the advanced query string
       const queryWithOperators = this.buildAdvancedQuery(params);
@@ -110,7 +137,7 @@ export class SerperClient implements ISerperClient {
         q: queryWithOperators,
       };
 
-      const response = await fetch(`${this.baseUrl}/search`, {
+      const response = await fetch(`${this.baseUrl}/${endpoint}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -126,7 +153,7 @@ export class SerperClient implements ISerperClient {
         );
       }
 
-      const data = (await response.json()) as ISearchResult;
+      const data = (await response.json()) as SerperSearchResult;
       return data;
     } catch (error) {
       console.error("Serper search failed:", error);
