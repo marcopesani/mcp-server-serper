@@ -1,113 +1,242 @@
-# Serper Search and Scrape MCP Server
+# Serper Search & Scrape MCP Server
+
 [![smithery badge](https://smithery.ai/badge/@marcopesani/mcp-server-serper)](https://smithery.ai/server/@marcopesani/mcp-server-serper)
 
-A TypeScript-based MCP server that provides web search and webpage scraping capabilities using the Serper API. This server integrates with Claude Desktop to enable powerful web search and content extraction features.
+A TypeScript MCP server that gives AI agents **web search** and **webpage scraping** capabilities through the [Serper API](https://serper.dev). It plugs into Claude Desktop, opencode, VS Code, Cline, and any other MCP-compatible client.
 
 <a href="https://glama.ai/mcp/servers/5zk327i0pj">
   <img width="380" height="200" src="https://glama.ai/mcp/servers/5zk327i0pj/badge" alt="serper-search-scrape-mcp-server MCP server" />
 </a>
 
-## Features
+---
 
-### Tools
+## Table of Contents
 
-- `google_search` - Perform web searches via Serper API
-  - Rich search results including organic results, knowledge graph, "people also ask", and related searches
-  - Supports region and language targeting
-  - Optional parameters for location, pagination, time filters, and autocorrection
-  - Supports advanced search operators:
-    - `site`: Limit results to specific domain
-    - `filetype`: Limit to specific file types (e.g., 'pdf', 'doc')
-    - `inurl`: Search for pages with word in URL
-    - `intitle`: Search for pages with word in title
-    - `related`: Find similar websites
-    - `cache`: View Google's cached version of a specific URL
-    - `before`: Date before in YYYY-MM-DD format
-    - `after`: Date after in YYYY-MM-DD format
-    - `exact`: Exact phrase match
-    - `exclude`: Terms to exclude from search results
-    - `or`: Alternative terms (OR operator)
+- [What it does](#what-it-does)
+- [Quick start (Docker Compose)](#quick-start-docker-compose)
+- [Requirements](#requirements)
+- [Configuration](#configuration)
+  - [Environment variables](#environment-variables)
+  - [Ports](#ports)
+- [Running it](#running-it)
+  - [Docker Compose (recommended)](#docker-compose-recommended)
+  - [Docker (manual)](#docker-manual)
+  - [Local development](#local-development)
+- [Connecting clients](#connecting-clients)
+  - [HTTP transport (recommended)](#http-transport-recommended)
+  - [stdio transport (npx)](#stdio-transport-npx)
+- [Verifying it works](#verifying-it-works)
+- [Tools](#tools)
+- [Troubleshooting](#troubleshooting)
 
-- Specialized Google searches via Serper API:
-  - `google_images`
-  - `google_news`
-  - `google_maps`
-  - `google_places`
-  - `google_videos`
-  - `google_shopping`
-  - `google_scholar`
-  - `google_patents`
-  - `google_autocomplete`
-  - All specialized searches require `q` and accept the same optional region, language, location, pagination, time filter, autocorrection, and advanced operator parameters as `google_search`
-  
-- `scrape` - Extract content from web pages
-  - Get plain text and optional markdown content
-  - Includes JSON-LD and head metadata
-  - Preserves document structure
+---
+
+## What it does
+
+This server exposes search and scrape tools to MCP clients:
+
+| Tool | Purpose |
+| ---- | ------- |
+| `google_search` | Rich web search: organic results, knowledge graph, "People also ask", related searches |
+| `google_images`, `google_news`, `google_maps`, `google_places`, `google_videos`, `google_shopping`, `google_scholar`, `google_patents`, `google_autocomplete` | Specialized Google search verticals |
+| `scrape` | Extract text (and optional markdown) from a URL, including JSON-LD and head metadata |
+
+Search tools support region (`gl`), language (`hl`), pagination, time filters, autocorrection, and advanced operators (`site`, `filetype`, `inurl`, `intitle`, `related`, `exclude`, `exact`, `or`, `before`, `after`).
+
+---
+
+## Quick start (Docker Compose)
+
+The fastest way to get up and running:
+
+```bash
+# 1. Create your env file from the template
+cp .env.example .env
+
+# 2. Open .env and fill in your two secrets (see Requirements)
+#    SERPER_API_KEY=...
+#    MCP_AUTH_TOKEN=...
+
+# 3. Build and start
+docker compose up -d --build
+```
+
+That's it. Your MCP server is now reachable at:
+
+```
+MCP endpoint : http://localhost:9100/mcp
+Health check : http://localhost:9100/health
+```
+
+Jump to [Connecting clients](#connecting-clients) to wire it into opencode, VS Code, or Claude Desktop.
+
+---
 
 ## Requirements
 
-- Node.js >= 18
-- Serper API key (set as `SERPER_API_KEY` environment variable)
+- **Node.js >= 18** (for local development; the container has its own Node)
+- **Docker + Docker Compose** (for the containerized setup)
+- Two secrets:
 
-## Development
+| Secret | What it is | Where to get it |
+| ------ | ---------- | --------------- |
+| `SERPER_API_KEY` | Authenticates the server to the Serper API | Create a key at [serper.dev](https://serper.dev) |
+| `MCP_AUTH_TOKEN` | Authenticates **clients** to your server's `/mcp` endpoint | **You generate this yourself** — it's a bearer token like a password |
 
-Install dependencies:
+> **About `MCP_AUTH_TOKEN`**: nothing issues this to you. It is an arbitrary secret you pick to protect the MCP endpoint. Any random string works:
+>
+> ```bash
+> openssl rand -hex 32
+> ```
+>
+> Clients must send it as `Authorization: Bearer <token>`, and the server returns `401 Unauthorized` without it.
+
+---
+
+## Configuration
+
+### Environment variables
+
+Create a `.env` file in the repo root (use [`.env.example`](./.env.example) as a template):
+
+```
+# Required
+SERPER_API_KEY=your_serper_api_key_here
+MCP_AUTH_TOKEN=your_bearer_token_here
+
+# Optional (defaults shown)
+PORT=3000        # port the server listens on INSIDE the container
+HOST_PORT=9100   # port exposed ON your host, mapped to PORT
+```
+
+| Variable | Required | Default | Description |
+| -------- | -------- | ------- | ----------- |
+| `SERPER_API_KEY` | yes | — | Serper API key |
+| `MCP_AUTH_TOKEN` | yes | — | Bearer token clients must send to `/mcp` |
+| `PORT` | no | `3000` | Port the app binds **inside** the container |
+| `HOST_PORT` | no | `9100` | Port published **on your host**, forwarded to `PORT` |
+
+`.env` is gitignored. Only `.env.example` is committed (it contains placeholders, never real secrets).
+
+### Ports
+
+There are two distinct ports — don't confuse them:
+
+```
+YOUR HOST :9100 ──► container :3000  (server listens here)
+    ▲                                  ▲
+ HOST_PORT                          PORT
+```
+
+- `HOST_PORT` is what you open in the browser / point clients at.
+- `PORT` is what the app listens on inside the container. It **must** match what the Dockerfile healthcheck probes.
+- Both are driven from `.env`, so you never hard-code them.
+
+---
+
+## Running it
+
+### Docker Compose (recommended)
+
+Uses the [`docker-compose.yml`](./docker-compose.yml) included in the repo. It builds the image, loads `.env`, maps `HOST_PORT → PORT`, and adds a healthcheck + `restart: unless-stopped`.
+
 ```bash
-npm install
+# first time (or after code changes)
+docker compose up -d --build
+
+# subsequent starts
+docker compose up -d
+
+# stop
+docker compose down
+
+# view logs
+docker compose logs -f
 ```
 
-Build the server:
-```bash
-npm run build
-```
+### Docker (manual)
 
-For development with auto-rebuild:
-```bash
-npm run watch
-```
-
-Run tests:
-```bash
-npm test                  # Run all tests
-npm run test:watch       # Run tests in watch mode
-npm run test:coverage    # Run tests with coverage
-npm run test:integration # Run integration tests
-```
-
-### Environment Variables
-
-Create a `.env` file in the root directory:
-
-```
-SERPER_API_KEY=your_api_key_here
-```
-
-### Debugging
-
-Since MCP servers communicate over stdio, debugging can be challenging. We recommend using the [MCP Inspector](https://github.com/modelcontextprotocol/inspector), which is available as a package script:
+Prefer Compose, but if you'd rather run the image directly:
 
 ```bash
-npm run inspector
+docker build -t mcp-server-serper .
+
+docker run --rm -p 9100:3000 \
+  -e SERPER_API_KEY=your_serper_api_key \
+  -e MCP_AUTH_TOKEN=your_bearer_token \
+  mcp-server-serper
 ```
 
-The Inspector will provide a URL to access debugging tools in your browser.
-
-## Installation
-
-### Installing via Smithery
-
-To install Serper Search and Scrape for Claude Desktop automatically via [Smithery](https://smithery.ai/server/@marcopesani/mcp-server-serper):
+Or load variables straight from your `.env`:
 
 ```bash
-npx -y @smithery/cli install @marcopesani/mcp-server-serper --client claude
+docker run --rm -p 9100:3000 --env-file .env mcp-server-serper
 ```
 
-### Claude Desktop
+### Local development
 
-Add the server config at:
-- MacOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- Windows: `%APPDATA%/Claude/claude_desktop_config.json`
+```bash
+npm install        # install dependencies
+npm run build      # compile TypeScript to build/
+npm start          # run the server (requires the env vars above)
+```
+
+---
+
+## Connecting clients
+
+### HTTP transport (recommended)
+
+This server ships with an HTTP (Streamable) transport — the current image runs this by default. Point your client at the MCP URL and send the bearer token as a header.
+
+**opencode** (`~/.config/opencode/opencode.json`):
+
+```jsonc
+{
+  "mcp": {
+    "serper-search": {
+      "type": "remote",
+      "url": "http://localhost:9100/mcp",
+      "headers": { "Authorization": "Bearer your_bearer_token_here" },
+      "enabled": true
+    }
+  }
+}
+```
+
+**VS Code** (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "serper-search": {
+      "type": "http",
+      "url": "http://localhost:9100/mcp",
+      "headers": { "Authorization": "Bearer your_bearer_token_here" }
+    }
+  }
+}
+```
+
+**Claude Desktop** (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "serper-search": {
+      "type": "http",
+      "url": "http://localhost:9100/mcp",
+      "headers": { "Authorization": "Bearer your_bearer_token_here" }
+    }
+  }
+}
+```
+
+### stdio transport (npx)
+
+The server is also published as an npm package, so you can launch it over stdio. **Important:** the server still requires `MCP_AUTH_TOKEN`, and it starts its HTTP listener too. Set both env vars in the client command.
+
+**Claude Desktop**:
 
 ```json
 {
@@ -116,19 +245,15 @@ Add the server config at:
       "command": "npx",
       "args": ["-y", "serper-search-scrape-mcp-server"],
       "env": {
-        "SERPER_API_KEY": "your_api_key_here"
+        "SERPER_API_KEY": "your_serper_api_key_here",
+        "MCP_AUTH_TOKEN": "your_bearer_token_here"
       }
     }
   }
 }
 ```
 
-### Cline
-
-1. Open the Cline extension settings
-2. Open "MCP Servers" tab
-3. Click on "Configure MCP Servers"
-4. Add the server config:
+**Cline**:
 
 ```json
 {
@@ -137,7 +262,8 @@ Add the server config at:
       "command": "npx",
       "args": ["-y", "serper-search-scrape-mcp-server"],
       "env": {
-        "SERPER_API_KEY": "your_api_key_here"
+        "SERPER_API_KEY": "your_serper_api_key_here",
+        "MCP_AUTH_TOKEN": "your_bearer_token_here"
       },
       "disabled": false,
       "autoApprove": ["google_search", "scrape"]
@@ -146,71 +272,56 @@ Add the server config at:
 }
 ```
 
-Additional Cline configuration options:
-- `disabled`: Set to `false` to enable the server
-- `autoApprove`: List of tools that don't require explicit approval for each use
+---
 
-### Cursor
+## Verifying it works
 
-1. Open the Cursor settings
-2. Open "Features" settings
-3. In the "MCP Servers" section, click on "Add new MCP Server"
-4. Choose a name, and select "command" as "Type"
-5. In the "Command" field, enter the following:
-
-```
-env SERPER_API_KEY=your_api_key_here npx -y serper-search-scrape-mcp-server
-```
-
-### Docker
-
-You can also run the server using Docker. First, build the image:
+Once the container is running, check the health endpoint:
 
 ```bash
-docker build -t mcp-server-serper .
+curl http://localhost:9100/health
+# {"status":"ok"}
 ```
 
-Then run the container with your Serper API key:
+Confirm the MCP handshake (uses your `MCP_AUTH_TOKEN`):
 
 ```bash
-docker run --rm -p 3000:3000 \
-  -e SERPER_API_KEY=your_api_key_here \
-  -e MCP_AUTH_TOKEN=your_bearer_token_here \
-  mcp-server-serper
+curl -s -X POST http://localhost:9100/mcp \
+  -H "Authorization: Bearer your_bearer_token_here" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"curl","version":"1.0"}}}'
 ```
 
-Alternatively, if you have your environment variables in a `.env` file:
+You should get a `serverInfo` response back naming the Serper MCP Server.
 
-```bash
-docker run --rm -p 3000:3000 --env-file .env mcp-server-serper
-```
+> `Caveat`: if you change `PORT` in `.env`, the healthcheck and your `curl` host port change accordingly — use `HOST_PORT` for `curl`.
 
-The Streamable HTTP MCP endpoint is available at `http://localhost:3000/mcp`.
-Clients must send `Authorization: Bearer <MCP_AUTH_TOKEN>`. The unauthenticated
-health endpoint is available at `http://localhost:3000/health`.
+---
 
-Example VS Code configuration:
+## Tools
 
-```json
-{
-  "servers": {
-    "serper-search": {
-      "type": "http",
-      "url": "https://your-container-app.example/mcp",
-      "headers": {
-        "Authorization": "Bearer ${input:serperMcpToken}"
-      }
-    }
-  },
-  "inputs": [
-    {
-      "id": "serperMcpToken",
-      "type": "promptString",
-      "description": "Serper MCP bearer token",
-      "password": true
-    }
-  ]
-}
-```
+### `google_search`
 
-Set both `SERPER_API_KEY` and `MCP_AUTH_TOKEN` as secrets in production.
+Rich web search returning organic results, knowledge graph, "People also ask", and related searches. `q`, `gl`, and `hl` are required.
+
+### Specialized searches
+
+`google_images`, `google_news`, `google_maps`, `google_places`, `google_videos`, `google_shopping`, `google_scholar`, `google_patents`, `google_autocomplete` — each requires `q` and accepts the same optional parameters as `google_search`.
+
+### `scrape`
+
+Extract a page's text (plus optional markdown, JSON-LD, and head metadata). Requires `url`; `includeMarkdown` is optional (default `false`).
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+| ------- | ----------- |
+| `SERPER_API_KEY environment variable is required` | Server needs a Serper key — set `SERPER_API_KEY` in `.env` |
+| `MCP_AUTH_TOKEN environment variable is required` | Server needs the bearer token — set `MCP_AUTH_TOKEN` in `.env` |
+| `401 Unauthorized` on `/mcp` | Wrong or missing token in the client's `Authorization` header; regenerate with `openssl rand -hex 32` and use it in **both** `.env` and client config |
+| Container starts but `curl /health` fails | Port mismatch — `curl` uses `HOST_PORT` (e.g. 9100), not the internal `PORT` |
+| `port is already allocated` | `HOST_PORT` is taken on your machine; pick a free port in `.env` |
+| Server unreachable from a client | Make sure the container is running (`docker compose ps`) and the client URL uses `HOST_PORT` |
