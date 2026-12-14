@@ -49,6 +49,9 @@ describe("discovery", () => {
       expect(tool.title).toBeTruthy();
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: true });
       expect(tool.outputSchema).toBeDefined();
+      for (const [param, schema] of Object.entries(tool.inputSchema.properties ?? {})) {
+        expect((schema as { description?: string }).description, `${tool.name}.${param}`).toBeTruthy();
+      }
     }
     expect(client.getInstructions()).toContain("google_search");
   });
