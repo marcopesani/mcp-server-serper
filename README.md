@@ -1,113 +1,47 @@
-# Serper Search and Scrape MCP Server
-[![smithery badge](https://smithery.ai/badge/@marcopesani/mcp-server-serper)](https://smithery.ai/server/@marcopesani/mcp-server-serper)
+<h1 align="center">Serper MCP Server</h1>
 
-A TypeScript-based MCP server that provides web search and webpage scraping capabilities using the Serper API. This server integrates with Claude Desktop to enable powerful web search and content extraction features.
+<p align="center">
+  <b>Google Search, Maps, Scholar, News, Shopping and web scraping for AI agents, through the <a href="https://serper.dev">Serper API</a>.</b><br>
+  A web search MCP server for Claude, Cursor, VS Code, Windsurf, Cline and any Model Context Protocol client.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/serper-search-scrape-mcp-server"><img src="https://img.shields.io/npm/v/serper-search-scrape-mcp-server?color=cb3837&logo=npm" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/serper-search-scrape-mcp-server"><img src="https://img.shields.io/npm/dm/serper-search-scrape-mcp-server?color=cb3837" alt="npm downloads"></a>
+  <a href="https://github.com/marcopesani/mcp-server-serper/stargazers"><img src="https://img.shields.io/github/stars/marcopesani/mcp-server-serper?style=flat&logo=github" alt="GitHub stars"></a>
+  <a href="https://modelcontextprotocol.io/specification/2026-07-28"><img src="https://img.shields.io/badge/MCP-2026--07--28-4f46e5" alt="MCP spec 2026-07-28"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/marcopesani/mcp-server-serper" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://cursor.com/en/install-mcp?name=serper&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNlcnBlci1zZWFyY2gtc2NyYXBlLW1jcC1zZXJ2ZXIiXSwiZW52Ijp7IlNFUlBFUl9BUElfS0VZIjoieW91cl9hcGlfa2V5X2hlcmUifX0%3D"><img src="https://img.shields.io/badge/Install_in-Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white" alt="Install in Cursor"></a>
+  <a href="https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522serper%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522serper-search-scrape-mcp-server%2522%255D%252C%2522env%2522%253A%257B%2522SERPER_API_KEY%2522%253A%2522%2524%257Binput%253Aserper_api_key%257D%2522%257D%252C%2522inputs%2522%253A%255B%257B%2522type%2522%253A%2522promptString%2522%252C%2522id%2522%253A%2522serper_api_key%2522%252C%2522description%2522%253A%2522Serper%2520API%2520key%2522%252C%2522password%2522%253Atrue%257D%255D%257D"><img src="https://img.shields.io/badge/Install_in-VS_Code-0098FF?style=for-the-badge&logo=visualstudiocode&logoColor=white" alt="Install in VS Code"></a>
+</p>
+
+Serper MCP Server gives your AI assistant live Google results: web search, images, videos, news, places, Google Maps and reviews, shopping, Google Lens, Google Scholar, Google Patents, autocomplete, and a webpage scraper that returns clean text or markdown. It runs locally over stdio or as a stateless remote MCP server over Streamable HTTP.
 
 <a href="https://glama.ai/mcp/servers/5zk327i0pj">
-  <img width="380" height="200" src="https://glama.ai/mcp/servers/5zk327i0pj/badge" alt="serper-search-scrape-mcp-server MCP server" />
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/5zk327i0pj/badge" alt="Serper MCP server on Glama" />
 </a>
 
 ## Features
 
-The server implements MCP protocol revision `2026-07-28` (and still answers clients that use 2025 revisions). It is stateless: it keeps no sessions and no data between requests.
+- **13 tools, one API key.** Every Google search type that Serper offers, plus webpage scraping.
+- **Structured output.** Each tool declares an output schema and returns typed `structuredContent`, JSON text and resource links to every result page.
+- **Validated against the real API.** Request and response schemas were checked field by field against about 2,000 live Serper responses. Bad arguments (for example an unknown country code) are rejected before any credits are spent.
+- **Cost aware.** Each tool description states its Serper credit cost, so the model can pick the cheapest call.
+- **Stateless.** No sessions and no stored data. The HTTP mode serves each request with a fresh server, so you can scale it horizontally.
+- **Current protocol.** MCP spec `2026-07-28` on the TypeScript SDK v2, with tool titles, read-only annotations, server instructions and prompts. Clients that use 2025 revisions still work.
 
-### Tools
+## Quick start
 
-Every tool returns the Serper response as `structuredContent` (with an `outputSchema`), as JSON text, and as one resource link per result that points to a web page. All tools are marked read-only. Each description states the Serper credit cost.
-
-| Tool | Serper endpoint | Use |
-|---|---|---|
-| `google_search` | `/search` | Web search: organic results, knowledge graph, related searches. Accepts search operators (below). |
-| `google_images` | `/images` | Image search |
-| `google_videos` | `/videos` | Video search |
-| `google_news` | `/news` | News search |
-| `google_places` | `/places` | Local business search |
-| `google_maps` | `/maps` | Google Maps search, or one place by `placeId` / `cid` |
-| `google_maps_reviews` | `/reviews` | Reviews of one place (`fid`, `cid` or `placeId`) |
-| `google_shopping` | `/shopping` | Product search |
-| `google_lens` | `/lens` | Visual search by image URL |
-| `google_scholar` | `/scholar` | Academic search |
-| `google_patents` | `/patents` | Patent search |
-| `google_autocomplete` | `/autocomplete` | Query suggestions |
-| `scrape` | `scrape.serper.dev` | Text, optional markdown, JSON-LD and head metadata of one page |
-
-`gl` (country) and `hl` (language) accept the codes offered by the Serper playground; unknown codes are rejected before any credits are spent.
-
-`google_search` operators, appended to the query: `site`, `filetype`, `inurl`, `intitle`, `related`, `cache`, `before`, `after`, `exact`, `exclude` (comma-separated), `or` (comma-separated).
-
-### Prompts
-
-`research-topic`, `compare-sources`, `fact-check`, `news-analysis`, `technical-search`. List arguments (`focus_areas`, `tech_stack`) are comma-separated strings.
-
-## Requirements
-
-- Node.js >= 26
-- Serper API key (set as `SERPER_API_KEY` environment variable)
-
-## Development
-
-```bash
-npm install
-npm run build      # compile to build/
-npm run watch      # compile on change
-npm test           # unit and in-process server tests (no network)
-npm run test:integration   # calls the real Serper API and spends credits
-```
-
-`npm run test:integration` reads `SERPER_API_KEY` from the environment, for example `node --env-file=.env` or `export SERPER_API_KEY=...`.
-
-### Debugging
-
-Use the [MCP Inspector](https://github.com/modelcontextprotocol/inspector):
-
-```bash
-npm run inspector
-```
-
-## Transports
-
-### stdio (default)
-
-```bash
-SERPER_API_KEY=your_api_key_here npx -y serper-search-scrape-mcp-server
-```
-
-### Streamable HTTP
-
-```bash
-SERPER_API_KEY=your_api_key_here npx -y serper-search-scrape-mcp-server --http
-```
-
-The endpoint is `http://127.0.0.1:3000/mcp`. Every request is served by a fresh server instance, so the process can be scaled horizontally without shared state.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `MCP_TRANSPORT` | `stdio` | `http` has the same effect as `--http` |
-| `HOST` | `127.0.0.1` | Bind address |
-| `PORT` | `3000` | Port |
-| `MCP_AUTH_TOKEN` | (none) | When set, every request needs `Authorization: Bearer <token>`. Required when `HOST` is not a loopback address, because every call is billed to the configured Serper key. |
-| `MCP_ALLOWED_HOSTS` | (none) | Comma-separated host names accepted in the `Host` and `Origin` headers on a non-loopback bind. On loopback, only localhost names are accepted. |
-
-## Installation
-
-### Installing via Smithery
-
-To install Serper Search and Scrape for Claude Desktop automatically via [Smithery](https://smithery.ai/server/@marcopesani/mcp-server-serper):
-
-```bash
-npx -y @smithery/cli install @marcopesani/mcp-server-serper --client claude
-```
-
-### Claude Desktop
-
-Add the server config at:
-- MacOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- Windows: `%APPDATA%/Claude/claude_desktop_config.json`
+1. Get an API key at [serper.dev](https://serper.dev).
+2. Add this standard config to your MCP client:
 
 ```json
 {
   "mcpServers": {
-    "serper-search": {
+    "serper": {
       "command": "npx",
       "args": ["-y", "serper-search-scrape-mcp-server"],
       "env": {
@@ -118,22 +52,74 @@ Add the server config at:
 }
 ```
 
-### Cline
+Requires Node.js 26 or later.
 
-1. Open the Cline extension settings
-2. Open "MCP Servers" tab
-3. Click on "Configure MCP Servers"
-4. Add the server config:
+## Install in your MCP client
+
+<details>
+<summary><b>Claude Desktop</b></summary>
+
+Open **Settings > Developer > Edit Config** and add the standard config above. The file is at:
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+Restart Claude Desktop after you save.
+</details>
+
+<details>
+<summary><b>Claude Code</b></summary>
+
+```bash
+claude mcp add serper -e SERPER_API_KEY=your_api_key_here -- npx -y serper-search-scrape-mcp-server
+```
+</details>
+
+<details>
+<summary><b>Cursor</b></summary>
+
+Click the **Install in Cursor** button above, or add the standard config to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project).
+</details>
+
+<details>
+<summary><b>VS Code</b></summary>
+
+Click the **Install in VS Code** button above. VS Code asks for your Serper API key and stores it as a secret. To configure it by hand, add this to `.vscode/mcp.json`:
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "serper_api_key", "description": "Serper API key", "password": true }
+  ],
+  "servers": {
+    "serper": {
+      "command": "npx",
+      "args": ["-y", "serper-search-scrape-mcp-server"],
+      "env": { "SERPER_API_KEY": "${input:serper_api_key}" }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Windsurf</b></summary>
+
+Add the standard config to `~/.codeium/windsurf/mcp_config.json`.
+</details>
+
+<details>
+<summary><b>Cline</b></summary>
+
+Open **MCP Servers > Configure MCP Servers** and add:
 
 ```json
 {
   "mcpServers": {
-    "github.com/marcopesani/mcp-server-serper": {
+    "serper": {
       "command": "npx",
       "args": ["-y", "serper-search-scrape-mcp-server"],
-      "env": {
-        "SERPER_API_KEY": "your_api_key_here"
-      },
+      "env": { "SERPER_API_KEY": "your_api_key_here" },
       "disabled": false,
       "autoApprove": ["google_search", "scrape"]
     }
@@ -141,52 +127,142 @@ Add the server config at:
 }
 ```
 
-Additional Cline configuration options:
-- `disabled`: Set to `false` to enable the server
-- `autoApprove`: List of tools that don't require explicit approval for each use
+`autoApprove` lists the tools that run without asking each time.
+</details>
 
-### Cursor
+<details>
+<summary><b>Codex CLI</b></summary>
 
-1. Open the Cursor settings
-2. Open "Features" settings
-3. In the "MCP Servers" section, click on "Add new MCP Server"
-4. Choose a name, and select "command" as "Type"
-5. In the "Command" field, enter the following:
-
+```bash
+codex mcp add serper --env SERPER_API_KEY=your_api_key_here -- npx -y serper-search-scrape-mcp-server
 ```
-env SERPER_API_KEY=your_api_key_here npx -y serper-search-scrape-mcp-server
-```
+</details>
 
-### Docker
-
-You can also run the server using Docker. First, build the image:
+<details>
+<summary><b>Docker</b></summary>
 
 ```bash
 docker build -t mcp-server-serper .
-```
 
-Then run the container with your Serper API key (stdio):
+# stdio
+docker run -i --rm -e SERPER_API_KEY=your_api_key_here mcp-server-serper
+
+# Streamable HTTP on port 3000
+docker run --rm -p 3000:3000 \
+  -e SERPER_API_KEY=your_api_key_here \
+  -e MCP_TRANSPORT=http -e HOST=0.0.0.0 \
+  -e MCP_AUTH_TOKEN=choose_a_long_secret \
+  mcp-server-serper
+```
+</details>
+
+## Tools
+
+All tools are read-only. Each one returns the Serper response as `structuredContent`, as JSON text, and as one resource link per result that points to a web page.
+
+| Tool | What it does | Credits per call |
+|---|---|---|
+| `google_search` | Google web search: organic results, knowledge graph, people also ask, related searches. Supports search operators. | 1 |
+| `google_images` | Image search: image and thumbnail URLs, sizes and source pages | 1 |
+| `google_videos` | Video search: title, link, channel, duration and date | 1 |
+| `google_news` | News search: articles with source and date | 1 |
+| `google_places` | Local business search: address, coordinates, rating, phone, website | 1 |
+| `google_maps` | Google Maps search, or one place by `placeId` or `cid`: opening hours, rating, IDs | 3 |
+| `google_maps_reviews` | Reviews of one Google Maps place (`fid`, `cid` or `placeId`), with paging | 1 |
+| `google_shopping` | Product search: price, source, rating and delivery | 2 |
+| `google_lens` | Visual search: pages that show the image at a given URL | 3 |
+| `google_scholar` | Academic search: publication info, year, citations and PDF links | 1 |
+| `google_patents` | Patent search: inventor, assignee, dates, publication number and PDF | 1 |
+| `google_autocomplete` | Google query suggestions for a partial query | 1 |
+| `scrape` | Web scraping of one page: text, optional markdown, JSON-LD and head metadata | 2 or more |
+
+Credit costs are the ones shown in the Serper playground.
+
+**Location and language.** `gl` (country, for example `us`, `gb`, `de`) and `hl` (language, for example `en`, `pt-br`) accept the codes that the Serper playground offers.
+
+**Google Search operators.** Pass these as `google_search` arguments instead of writing them into the query: `site`, `filetype`, `inurl`, `intitle`, `related`, `cache`, `before`, `after`, `exact`, `exclude` (comma-separated), `or` (comma-separated).
+
+### Prompts
+
+| Prompt | Use |
+|---|---|
+| `research-topic` | Structured research on a topic, basic or detailed |
+| `compare-sources` | Compare what several sources say about a topic |
+| `fact-check` | Check a claim against authoritative sources |
+| `news-analysis` | Analyze news coverage of a topic across outlets |
+| `technical-search` | Programming and technical search for a given stack |
+
+List arguments (`focus_areas`, `tech_stack`) are comma-separated strings.
+
+## Example prompts
+
+- "Search Google for the latest TypeScript 7 release notes and summarize the breaking changes."
+- "Find Italian restaurants near Union Square on Google Maps and show the reviews of the best rated one."
+- "Find the three most cited Google Scholar papers on retrieval-augmented generation since 2024."
+- "Scrape https://modelcontextprotocol.io and give me the page as markdown."
+- "What does Google News say about the EU AI Act this week?"
+
+## Remote MCP server (Streamable HTTP)
+
+Run the server over HTTP to share one instance with several clients or to host it:
 
 ```bash
-docker run -i -e SERPER_API_KEY=your_api_key_here mcp-server-serper
+SERPER_API_KEY=your_api_key_here MCP_AUTH_TOKEN=choose_a_long_secret \
+  npx -y serper-search-scrape-mcp-server --http
 ```
 
-Or serve Streamable HTTP from the container:
+The endpoint is `http://127.0.0.1:3000/mcp`. The server is stateless: every request gets a fresh MCP server instance and no data is kept between requests.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SERPER_API_KEY` | (required) | Your Serper API key. In HTTP mode, every call from every client is billed to this key. |
+| `MCP_TRANSPORT` | `stdio` | `http` has the same effect as `--http` |
+| `HOST` | `127.0.0.1` | Bind address |
+| `PORT` | `3000` | Port |
+| `MCP_AUTH_TOKEN` | (none) | When set, every request needs `Authorization: Bearer <token>`. Required when `HOST` is not a loopback address. |
+| `MCP_ALLOWED_HOSTS` | (none) | Comma-separated host names accepted in the `Host` and `Origin` headers on a non-loopback bind. On loopback, only localhost names are accepted. |
+
+Connect a client that supports remote servers with the URL and the bearer token, for example:
+
+```json
+{
+  "mcpServers": {
+    "serper": {
+      "type": "http",
+      "url": "https://your-host.example.com/mcp",
+      "headers": { "Authorization": "Bearer choose_a_long_secret" }
+    }
+  }
+}
+```
+
+## FAQ
+
+**How do I add Google search to Claude?**
+Get a Serper API key, then add the standard config to Claude Desktop or run the `claude mcp add` command for Claude Code. Claude can then call `google_search` and the other tools.
+
+**What does it cost?**
+The server is free and open source (MIT). Searches use your Serper credits. The cost of each tool is in the table above and in each tool description.
+
+**Can it read a web page, not only search?**
+Yes. The `scrape` tool returns the text of a page, and markdown when you set `includeMarkdown`.
+
+**Does it keep any data?**
+No. The server is stateless and stores nothing. Requests go only to the Serper API.
+
+## Development
 
 ```bash
-docker run -p 3000:3000 -e SERPER_API_KEY=your_api_key_here -e MCP_TRANSPORT=http -e HOST=0.0.0.0 -e MCP_AUTH_TOKEN=choose_a_long_secret mcp-server-serper
+npm install
+npm run build              # compile to build/
+npm run watch              # compile on change
+npm test                   # unit and in-process server tests (no network)
+npm run test:integration   # calls the real Serper API and spends credits
+npm run inspector          # open the MCP Inspector
 ```
 
-Alternatively, if you have your environment variables in a `.env` file:
+`npm run test:integration` reads `SERPER_API_KEY` from the environment, for example `node --env-file=.env` or `export SERPER_API_KEY=...`.
 
-```bash
-docker run --env-file .env mcp-server-serper
-```
+## License
 
-For development, you might want to mount your source code as a volume:
-
-```bash
-docker run -v $(pwd):/app --env-file .env mcp-server-serper
-```
-
-Note: Make sure to replace `your_api_key_here` with your actual Serper API key.
+[MIT](LICENSE)
