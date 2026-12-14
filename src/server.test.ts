@@ -93,7 +93,10 @@ describe("google_search", () => {
     const client = await connect(serper.client);
     const result = await client.callTool({ name: "google_search", arguments: { q: "x", gl: "zz" } });
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain("gl");
+    const text = (result.content as { text: string }[])[0].text;
+    // A short message, not the 240 accepted codes.
+    expect(text).toContain("gl: not an accepted value");
+    expect(text.length).toBeLessThan(200);
     expect(serper.calls).toHaveLength(0);
   });
 

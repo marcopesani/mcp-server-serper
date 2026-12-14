@@ -165,54 +165,57 @@ export const ImageResult = z.looseObject({
 });
 export const ImagesResponse = z.looseObject({ searchParameters: searchParameters("images"), images: z.array(ImageResult), credits });
 
+/** Optional, because missing in live responses (2026-12-14 sampling): imageUrl, duration, source, channel, date. */
 export const VideoResult = z.looseObject({
   title: z.string(),
   link: z.string(),
   snippet: z.string(),
-  imageUrl: z.string(),
+  imageUrl: z.string().optional(),
   videoUrl: z.string().optional(),
-  duration: z.string(),
-  source: z.string(),
-  channel: z.string(),
-  date: z.string(),
+  duration: z.string().optional(),
+  source: z.string().optional(),
+  channel: z.string().optional(),
+  date: z.string().optional(),
   position: z.number(),
 });
 export const VideosResponse = z.looseObject({ searchParameters: searchParameters("videos"), videos: z.array(VideoResult), credits });
 
+/** Optional, because missing in live responses (2026-12-14 sampling): address, category, cid. */
 export const PlaceResult = z.looseObject({
   position: z.number(),
   title: z.string(),
-  address: z.string(),
+  address: z.string().optional(),
   latitude: z.number(),
   longitude: z.number(),
   /** rating, ratingCount, phoneNumber, website: missing in live responses on 2026-12-14. */
   rating: z.number().optional(),
   ratingCount: z.number().optional(),
-  category: z.string(),
+  category: z.string().optional(),
   phoneNumber: z.string().optional(),
   website: z.string().optional(),
-  cid: z.string(),
+  cid: z.string().optional(),
 });
 export const PlacesResponse = z.looseObject({ searchParameters: searchParameters("places"), places: z.array(PlaceResult), credits });
 
+/** Optional, because missing in live responses (2026-12-14 sampling): address, website, openingHours, phoneNumber, thumbnailUrl, rating, ratingCount. */
 export const MapsPlaceResult = z.looseObject({
   position: z.number(),
   title: z.string(),
-  address: z.string(),
+  address: z.string().optional(),
   latitude: z.number(),
   longitude: z.number(),
-  rating: z.number(),
-  ratingCount: z.number(),
+  rating: z.number().optional(),
+  ratingCount: z.number().optional(),
   type: z.string(),
   types: z.array(z.string()),
-  website: z.string(),
-  phoneNumber: z.string(),
+  website: z.string().optional(),
+  phoneNumber: z.string().optional(),
   description: z.string().optional(),
   /** Keyed by weekday name ("Monday" … "Sunday"), e.g. "10 AM–3 AM" or "Closed". */
-  openingHours: z.record(z.string(), z.string()),
+  openingHours: z.record(z.string(), z.string()).optional(),
   bookingLinks: z.array(z.string()).optional(),
   isUnclaimedListing: z.boolean().optional(),
-  thumbnailUrl: z.string(),
+  thumbnailUrl: z.string().optional(),
   cid: z.string(),
   /** Use as `fid` in a Reviews request. */
   fid: z.string(),
@@ -244,6 +247,7 @@ export const ReviewsResponse = z.looseObject({
 export const NewsResult = z.looseObject({ title: z.string(), link: z.string(), date: z.string(), source: z.string(), imageUrl: z.string(), position: z.number() });
 export const NewsResponse = z.looseObject({ searchParameters: searchParameters("news"), news: z.array(NewsResult), credits });
 
+/** Optional, because missing in live responses (2026-12-14 sampling): imageUrl. */
 export const ShoppingResult = z.looseObject({
   title: z.string(),
   source: z.string(),
@@ -253,7 +257,7 @@ export const ShoppingResult = z.looseObject({
   delivery: z.string().optional(),
   returns: z.string().optional(),
   link: z.string().optional(),
-  imageUrl: z.string(),
+  imageUrl: z.string().optional(),
   rating: z.number().optional(),
   ratingCount: z.number().optional(),
   productId: z.string(),
@@ -264,18 +268,19 @@ export const ShoppingResponse = z.looseObject({ searchParameters: searchParamete
 export const LensResult = z.looseObject({ title: z.string(), source: z.string(), link: z.string(), imageUrl: z.string(), thumbnailUrl: z.string() });
 export const LensResponse = z.looseObject({ searchParameters: searchParameters("lens"), organic: z.array(LensResult), credits });
 
+/** Optional, because missing in live responses (2026-12-14 sampling): link, snippet, citedBy, clusterId, year. */
 export const ScholarResult = z.looseObject({
   title: z.string(),
-  link: z.string(),
+  link: z.string().optional(),
   publicationInfo: z.string(),
-  snippet: z.string(),
-  year: z.number(),
-  citedBy: z.number(),
+  snippet: z.string().optional(),
+  year: z.number().optional(),
+  citedBy: z.number().optional(),
   versions: z.number().optional(),
   pdfUrl: z.string().optional(),
   htmlUrl: z.string().optional(),
   id: z.string(),
-  clusterId: z.string(),
+  clusterId: z.string().optional(),
 });
 export const ScholarResponse = z.looseObject({ searchParameters: searchParameters("scholar"), organic: z.array(ScholarResult), credits });
 
@@ -283,11 +288,11 @@ export const PatentResult = z.looseObject({
   title: z.string(),
   snippet: z.string(),
   link: z.string(),
-  /** priorityDate, grantDate, figures: missing in live responses on 2026-12-14. */
+  /** priorityDate, filingDate, grantDate, publicationDate, figures: missing in live responses on 2026-12-14. */
   priorityDate: z.string().optional(),
-  filingDate: z.string(),
+  filingDate: z.string().optional(),
   grantDate: z.string().optional(),
-  publicationDate: z.string(),
+  publicationDate: z.string().optional(),
   inventor: z.string(),
   assignee: z.string(),
   publicationNumber: z.string(),

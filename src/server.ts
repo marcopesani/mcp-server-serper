@@ -91,7 +91,16 @@ function resourceLinks(result: Record<string, unknown>) {
 }
 
 function issuesText(error: z.ZodError): string {
-  return error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`).join("; ");
+  return error.issues
+    .map((issue) => {
+      const path = issue.path.join(".") || "(root)";
+      // The gl/hl enums have hundreds of values: name a few instead of all of them.
+      if (issue.code === "invalid_value" && issue.values.length > 10) {
+        return `${path}: not an accepted value (${issue.values.length} accepted, e.g. ${issue.values.slice(0, 5).join(", ")})`;
+      }
+      return `${path}: ${issue.message}`;
+    })
+    .join("; ");
 }
 
 /**
