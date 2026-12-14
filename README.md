@@ -9,77 +9,84 @@ A TypeScript-based MCP server that provides web search and webpage scraping capa
 
 ## Features
 
+The server implements MCP protocol revision `2026-07-28` (and still answers clients that use 2025 revisions). It is stateless: it keeps no sessions and no data between requests.
+
 ### Tools
 
-- `google_search` - Perform web searches via Serper API
-  - Rich search results including organic results, knowledge graph, "people also ask", and related searches
-  - Supports region and language targeting
-  - Optional parameters for location, pagination, time filters, and autocorrection
-  - Supports advanced search operators:
-    - `site`: Limit results to specific domain
-    - `filetype`: Limit to specific file types (e.g., 'pdf', 'doc')
-    - `inurl`: Search for pages with word in URL
-    - `intitle`: Search for pages with word in title
-    - `related`: Find similar websites
-    - `cache`: View Google's cached version of a specific URL
-    - `before`: Date before in YYYY-MM-DD format
-    - `after`: Date after in YYYY-MM-DD format
-    - `exact`: Exact phrase match
-    - `exclude`: Terms to exclude from search results
-    - `or`: Alternative terms (OR operator)
-  
-- `scrape` - Extract content from web pages
-  - Get plain text and optional markdown content
-  - Includes JSON-LD and head metadata
-  - Preserves document structure
+Every tool returns the Serper response as `structuredContent` (with an `outputSchema`), as JSON text, and as one resource link per result that points to a web page. All tools are marked read-only. Each description states the Serper credit cost.
+
+| Tool | Serper endpoint | Use |
+|---|---|---|
+| `google_search` | `/search` | Web search: organic results, knowledge graph, related searches. Accepts search operators (below). |
+| `google_images` | `/images` | Image search |
+| `google_videos` | `/videos` | Video search |
+| `google_news` | `/news` | News search |
+| `google_places` | `/places` | Local business search |
+| `google_maps` | `/maps` | Google Maps search, or one place by `placeId` / `cid` |
+| `google_maps_reviews` | `/reviews` | Reviews of one place (`fid`, `cid` or `placeId`) |
+| `google_shopping` | `/shopping` | Product search |
+| `google_lens` | `/lens` | Visual search by image URL |
+| `google_scholar` | `/scholar` | Academic search |
+| `google_patents` | `/patents` | Patent search |
+| `google_autocomplete` | `/autocomplete` | Query suggestions |
+| `scrape` | `scrape.serper.dev` | Text, optional markdown, JSON-LD and head metadata of one page |
+
+`gl` (country) and `hl` (language) accept the codes offered by the Serper playground; unknown codes are rejected before any credits are spent.
+
+`google_search` operators, appended to the query: `site`, `filetype`, `inurl`, `intitle`, `related`, `cache`, `before`, `after`, `exact`, `exclude` (comma-separated), `or` (comma-separated).
+
+### Prompts
+
+`research-topic`, `compare-sources`, `fact-check`, `news-analysis`, `technical-search`. List arguments (`focus_areas`, `tech_stack`) are comma-separated strings.
 
 ## Requirements
 
-- Node.js >= 18
+- Node.js >= 26
 - Serper API key (set as `SERPER_API_KEY` environment variable)
 
 ## Development
 
-Install dependencies:
 ```bash
 npm install
+npm run build      # compile to build/
+npm run watch      # compile on change
+npm test           # unit and in-process server tests (no network)
+npm run test:integration   # calls the real Serper API and spends credits
 ```
 
-Build the server:
-```bash
-npm run build
-```
-
-For development with auto-rebuild:
-```bash
-npm run watch
-```
-
-Run tests:
-```bash
-npm test                  # Run all tests
-npm run test:watch       # Run tests in watch mode
-npm run test:coverage    # Run tests with coverage
-npm run test:integration # Run integration tests
-```
-
-### Environment Variables
-
-Create a `.env` file in the root directory:
-
-```
-SERPER_API_KEY=your_api_key_here
-```
+`npm run test:integration` reads `SERPER_API_KEY` from the environment, for example `node --env-file=.env` or `export SERPER_API_KEY=...`.
 
 ### Debugging
 
-Since MCP servers communicate over stdio, debugging can be challenging. We recommend using the [MCP Inspector](https://github.com/modelcontextprotocol/inspector), which is available as a package script:
+Use the [MCP Inspector](https://github.com/modelcontextprotocol/inspector):
 
 ```bash
 npm run inspector
 ```
 
-The Inspector will provide a URL to access debugging tools in your browser.
+## Transports
+
+### stdio (default)
+
+```bash
+SERPER_API_KEY=your_api_key_here npx -y serper-search-scrape-mcp-server
+```
+
+### Streamable HTTP
+
+```bash
+SERPER_API_KEY=your_api_key_here npx -y serper-search-scrape-mcp-server --http
+```
+
+The endpoint is `http://127.0.0.1:3000/mcp`. Every request is served by a fresh server instance, so the process can be scaled horizontally without shared state.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MCP_TRANSPORT` | `stdio` | `http` has the same effect as `--http` |
+| `HOST` | `127.0.0.1` | Bind address |
+| `PORT` | `3000` | Port |
+| `MCP_AUTH_TOKEN` | (none) | When set, every request needs `Authorization: Bearer <token>`. Required when `HOST` is not a loopback address, because every call is billed to the configured Serper key. |
+| `MCP_ALLOWED_HOSTS` | (none) | Comma-separated host names accepted in the `Host` and `Origin` headers on a non-loopback bind. On loopback, only localhost names are accepted. |
 
 ## Installation
 
@@ -158,10 +165,16 @@ You can also run the server using Docker. First, build the image:
 docker build -t mcp-server-serper .
 ```
 
-Then run the container with your Serper API key:
+Then run the container with your Serper API key (stdio):
 
 ```bash
-docker run -e SERPER_API_KEY=your_api_key_here mcp-server-serper
+docker run -i -e SERPER_API_KEY=your_api_key_here mcp-server-serper
+```
+
+Or serve Streamable HTTP from the container:
+
+```bash
+docker run -p 3000:3000 -e SERPER_API_KEY=your_api_key_here -e MCP_TRANSPORT=http -e HOST=0.0.0.0 -e MCP_AUTH_TOKEN=choose_a_long_secret mcp-server-serper
 ```
 
 Alternatively, if you have your environment variables in a `.env` file:

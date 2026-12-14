@@ -1,6 +1,6 @@
 {
   "name": "serper-search-scrape-mcp-server",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Serper MCP Server supporting search and webpage scraping",
   "type": "module",
   "bin": {
@@ -13,27 +13,21 @@
     "build": "tsc && node -e \"require('fs').chmodSync('build/index.js', '755')\"",
     "prepare": "npm run build",
     "watch": "tsc --watch",
+    "start": "node build/index.js",
+    "start:http": "node build/index.js --http",
     "inspector": "npx @modelcontextprotocol/inspector build/index.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
-    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
-    "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testMatch \"<rootDir>/src/**/*.integration.test.ts\""
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "0.6.0",
-    "dotenv": "^16.4.7",
-    "node-fetch": "^2.7.0"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:integration": "vitest run --exclude '' src/serper/serper-client.integration.test.ts"
   },
   "devDependencies": {
-    "@types/jest": "^29.5.12",
-    "@types/node": "^20.11.24",
-    "@types/node-fetch": "^2.6.12",
-    "jest": "^29.7.0",
-    "ts-jest": "^29.1.2",
-    "typescript": "^5.3.3"
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=26"
   },
   "repository": {
     "type": "git",
@@ -49,5 +43,10 @@
     "modelcontextprotocol"
   ],
   "author": "Marco Pesani",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "zod": "^4.6.7"
+  }
 }
