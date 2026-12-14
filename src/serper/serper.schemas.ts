@@ -145,7 +145,7 @@ export const OrganicResult = z.looseObject({
   /** Missing in a live response on 2026-12-14 (q: "eiffel tower height"). */
   snippet: z.string().optional(),
   position: z.number(),
-  /** Seen on 1 of 483 live results on 2026-12-14. */
+  /** Seen on 7 of 2,003 live results on 2026-12-14. */
   subtitle: z.string().optional(),
   date: z.string().optional(),
   sitelinks: z.array(Sitelink).optional(),
@@ -167,7 +167,7 @@ export const SearchResponse = z.looseObject({
     })
     .optional(),
   organic: z.array(OrganicResult),
-  /** Seen on 1 of 50 live responses on 2026-12-14 (q: "python"), with only `question` per item. */
+  /** Seen on 10 of 230 live responses on 2026-12-14, with only `question` per item. */
   peopleAlsoAsk: z.array(z.looseObject({ question: z.string() })).optional(),
   /** Missing in a live response on 2026-12-14 (q: "weather berlin"). */
   relatedSearches: z.array(z.looseObject({ query: z.string() })).optional(),
@@ -237,10 +237,10 @@ export const MapsPlaceResult = z.looseObject({
   longitude: z.number(),
   rating: z.number().optional(),
   ratingCount: z.number().optional(),
-  /** type, types: missing on 1 of 960 live results on 2026-12-14. */
+  /** type, types: missing on 2 of 2,401 live results on 2026-12-14. */
   type: z.string().optional(),
   types: z.array(z.string()).optional(),
-  /** Localized price range; seen on 2 of 960 live results on 2026-12-14. */
+  /** Localized price range; seen on 2 of 2,401 live results on 2026-12-14. */
   priceLevel: z.string().optional(),
   website: z.string().optional(),
   phoneNumber: z.string().optional(),
