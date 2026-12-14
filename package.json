@@ -1,6 +1,6 @@
 {
   "name": "serper-search-scrape-mcp-server",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Serper MCP server: Google Search, Maps, Scholar, News, Images, Shopping, Patents, Lens and web scraping for AI agents. Stateless Streamable HTTP and stdio for Claude, Cursor, VS Code and any MCP client.",
   "type": "module",
   "bin": {

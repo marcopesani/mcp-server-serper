@@ -5,17 +5,17 @@ import * as z from "zod";
  * appended to `q` before the request is sent.
  */
 export const SearchOperators = z.object({
-  site: z.string().optional().describe("Limit results to specific domain (e.g., 'github.com', 'wikipedia.org')"),
-  filetype: z.string().optional().describe("Limit to specific file types (e.g., 'pdf', 'doc', 'xls')"),
-  inurl: z.string().optional().describe("Search for pages with word in URL (e.g., 'download', 'tutorial')"),
-  intitle: z.string().optional().describe("Search for pages with word in title (e.g., 'review', 'how to')"),
-  related: z.string().optional().describe("Find similar websites (e.g., 'github.com', 'stackoverflow.com')"),
-  cache: z.string().optional().describe("View Google's cached version of a specific URL (e.g., 'example.com/page')"),
-  before: z.string().optional().describe("Date before in YYYY-MM-DD format (e.g., '2024-01-01')"),
-  after: z.string().optional().describe("Date after in YYYY-MM-DD format (e.g., '2023-01-01')"),
-  exact: z.string().optional().describe("Exact phrase match (e.g., 'machine learning', 'quantum computing')"),
-  exclude: z.string().optional().describe("Terms to exclude from search results as comma-separated string (e.g., 'spam,ads', 'beginner,basic')"),
-  or: z.string().optional().describe("Alternative terms as comma-separated string (e.g., 'tutorial,guide,course', 'documentation,manual')"),
+  site: z.string().optional().describe("Only results from this domain or URL prefix, e.g. 'github.com' or 'docs.python.org/3'."),
+  filetype: z.string().optional().describe("Only files of this type, as an extension, e.g. 'pdf', 'docx', 'xlsx'."),
+  inurl: z.string().optional().describe("Only pages whose URL contains this word, e.g. 'pricing'."),
+  intitle: z.string().optional().describe("Only pages whose title contains this word or phrase, e.g. 'review'."),
+  related: z.string().optional().describe("Sites similar to this domain, e.g. 'notion.so'. Google has retired this operator, so it often returns nothing."),
+  cache: z.string().optional().describe("Google's cached copy of this URL. Google has retired this operator, so it often returns nothing: use scrape to read a page."),
+  before: z.string().optional().describe("Only pages published before this date, YYYY-MM-DD, e.g. '2025-01-01'."),
+  after: z.string().optional().describe("Only pages published after this date, YYYY-MM-DD, e.g. '2024-06-30'. For the last hour, day, week, month or year, tbs is simpler."),
+  exact: z.string().optional().describe("Phrase that must appear word for word, e.g. 'model context protocol'."),
+  exclude: z.string().optional().describe("Comma-separated terms that must not appear, e.g. 'jobs,careers'."),
+  or: z.string().optional().describe("Comma-separated alternatives, at least one must appear, e.g. 'tutorial,guide,course'."),
 });
 
 export type SearchQuery = { q: string } & z.infer<typeof SearchOperators>;
