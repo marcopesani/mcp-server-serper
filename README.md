@@ -20,8 +20,8 @@
 
 Serper MCP Server gives your AI assistant live Google results: web search, images, videos, news, places, Google Maps and reviews, shopping, Google Lens, Google Scholar, Google Patents, autocomplete, and a webpage scraper that returns clean text or markdown. It runs locally over stdio or as a stateless remote MCP server over Streamable HTTP.
 
-<a href="https://glama.ai/mcp/servers/5zk327i0pj">
-  <img width="380" height="200" src="https://glama.ai/mcp/servers/5zk327i0pj/badge" alt="Serper MCP server on Glama" />
+<a href="https://glama.ai/mcp/servers/marcopesani/mcp-server-serper">
+  <img src="https://glama.ai/mcp/servers/marcopesani/mcp-server-serper/badges/card.svg" alt="Serper MCP Server on Glama: quality and maintenance score" />
 </a>
 
 ## Features
