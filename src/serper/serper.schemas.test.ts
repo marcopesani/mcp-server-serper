@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "./fixtures.json" with { type: "json" };
-import { batchRequest, batchResponse, endpoints, MapsResponse, ReviewsRequest, SearchRequest, SearchResponse } from "./serper.schemas";
+import { batchRequest, batchResponse, endpoints, MapsRequest, MapsResponse, ReviewsRequest, SearchRequest, SearchResponse } from "./serper.schemas";
 
 // Recorded playground responses (strings shortened, types unchanged), keyed by endpoint.
 const recorded: [keyof typeof endpoints, unknown][] = [
@@ -49,6 +49,12 @@ describe("request validation", () => {
   it("rejects unknown country and language codes", () => {
     expect(SearchRequest.safeParse({ q: "x", gl: "zz" }).success).toBe(false);
     expect(SearchRequest.safeParse({ q: "x", hl: "english" }).success).toBe(false);
+  });
+
+  it("requires ll for Maps page 2 and later, as the live API does", () => {
+    expect(MapsRequest.safeParse({ q: "park", page: 2 }).success).toBe(false);
+    expect(MapsRequest.safeParse({ q: "park", page: 2, ll: "@52.52,13.405,14z" }).success).toBe(true);
+    expect(MapsRequest.safeParse({ q: "park", page: 1 }).success).toBe(true);
   });
 
   it("rejects a mini-batch of more than 100 queries", () => {

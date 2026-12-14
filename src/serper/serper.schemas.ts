@@ -71,7 +71,9 @@ export const NewsRequest = SearchRequest;
 export const PlacesRequest = z.object({ q: query, gl: CountryCode.optional(), location: z.string().min(1).optional(), hl: LanguageCode.optional(), page: page.optional() });
 export const MapsRequest = z
   .object({ q: query.optional(), ll: LatLngZoom.optional(), placeId: z.string().min(1).optional(), cid: z.string().min(1).optional(), hl: LanguageCode.optional(), page: page.optional() })
-  .refine((r) => r.q || r.placeId || r.cid, { message: "Set at least one of q, placeId or cid" });
+  .refine((r) => r.q || r.placeId || r.cid, { message: "Set at least one of q, placeId or cid" })
+  // Live API, 2026-12-14: page > 1 without ll gives 400 'Parameter "ll" (GPS location) is required for paginated maps search (page > 1)'.
+  .refine((r) => !r.page || r.page === 1 || r.ll, { message: "Set ll when page is greater than 1", path: ["ll"] });
 /** Pagination: pass `nextPageToken` from the previous Reviews response. */
 export const ReviewsRequest = z
   .object({
@@ -111,10 +113,19 @@ export const batchResponse = <T extends z.ZodType>(response: T) => z.array(respo
 
 const credits = z.number().nonnegative();
 
-/** Echo of the request. Only `q`, `type` and `engine` were always present (Reviews and Lens have no `q`). */
+/**
+ * Echo of the request. Only `q`, `type` and `engine` were always present (Reviews and Lens have no `q`).
+ * gl, hl, tbs, location, uule, ll: echoed when set (Places adds location and uule); seen in live responses on 2026-12-14.
+ */
 const searchParameters = <T extends string>(type: T) =>
   z.looseObject({
     q: z.string().optional(),
+    gl: z.string().optional(),
+    hl: z.string().optional(),
+    tbs: z.string().optional(),
+    location: z.string().optional(),
+    uule: z.string().optional(),
+    ll: z.string().optional(),
     type: z.literal(type),
     engine: z.string(),
     num: z.number().optional(),
@@ -134,6 +145,8 @@ export const OrganicResult = z.looseObject({
   /** Missing in a live response on 2026-12-14 (q: "eiffel tower height"). */
   snippet: z.string().optional(),
   position: z.number(),
+  /** Seen on 1 of 483 live results on 2026-12-14. */
+  subtitle: z.string().optional(),
   date: z.string().optional(),
   sitelinks: z.array(Sitelink).optional(),
   rating: z.number().optional(),
@@ -142,8 +155,20 @@ export const OrganicResult = z.looseObject({
 
 export const SearchResponse = z.looseObject({
   searchParameters: searchParameters("search"),
-  knowledgeGraph: z.looseObject({ title: z.string(), type: z.string().optional() }).optional(),
+  /** website, rating, ratingCount, attributes: seen on some live responses on 2026-12-14; attributes was always `{}`, so its value type is not confirmed. */
+  knowledgeGraph: z
+    .looseObject({
+      title: z.string(),
+      type: z.string().optional(),
+      website: z.string().optional(),
+      rating: z.number().optional(),
+      ratingCount: z.number().optional(),
+      attributes: z.record(z.string(), z.string()).optional(),
+    })
+    .optional(),
   organic: z.array(OrganicResult),
+  /** Seen on 1 of 50 live responses on 2026-12-14 (q: "python"), with only `question` per item. */
+  peopleAlsoAsk: z.array(z.looseObject({ question: z.string() })).optional(),
   /** Missing in a live response on 2026-12-14 (q: "weather berlin"). */
   relatedSearches: z.array(z.looseObject({ query: z.string() })).optional(),
   credits,
@@ -162,6 +187,10 @@ export const ImageResult = z.looseObject({
   link: z.string(),
   googleUrl: z.string(),
   position: z.number(),
+  /** Image rights metadata, on some live results on 2026-12-14. */
+  creator: z.string().optional(),
+  credit: z.string().optional(),
+  copyright: z.string().optional(),
 });
 export const ImagesResponse = z.looseObject({ searchParameters: searchParameters("images"), images: z.array(ImageResult), credits });
 
@@ -180,16 +209,18 @@ export const VideoResult = z.looseObject({
 });
 export const VideosResponse = z.looseObject({ searchParameters: searchParameters("videos"), videos: z.array(VideoResult), credits });
 
-/** Optional, because missing in live responses (2026-12-14 sampling): address, category, cid. */
+/** Optional, because missing in live responses (2026-12-14 sampling): address, category, cid, latitude, longitude. */
 export const PlaceResult = z.looseObject({
   position: z.number(),
   title: z.string(),
   address: z.string().optional(),
-  latitude: z.number(),
-  longitude: z.number(),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
   /** rating, ratingCount, phoneNumber, website: missing in live responses on 2026-12-14. */
   rating: z.number().optional(),
   ratingCount: z.number().optional(),
+  /** Localized price range, e.g. "200–300 $". */
+  priceLevel: z.string().optional(),
   category: z.string().optional(),
   phoneNumber: z.string().optional(),
   website: z.string().optional(),
@@ -206,12 +237,15 @@ export const MapsPlaceResult = z.looseObject({
   longitude: z.number(),
   rating: z.number().optional(),
   ratingCount: z.number().optional(),
-  type: z.string(),
-  types: z.array(z.string()),
+  /** type, types: missing on 1 of 960 live results on 2026-12-14. */
+  type: z.string().optional(),
+  types: z.array(z.string()).optional(),
+  /** Localized price range; seen on 2 of 960 live results on 2026-12-14. */
+  priceLevel: z.string().optional(),
   website: z.string().optional(),
   phoneNumber: z.string().optional(),
   description: z.string().optional(),
-  /** Keyed by weekday name ("Monday" … "Sunday"), e.g. "10 AM–3 AM" or "Closed". */
+  /** Keyed by weekday name in the `hl` language ("Monday", "lunedì", "月曜日" …), e.g. "10 AM–3 AM" or "Closed". */
   openingHours: z.record(z.string(), z.string()).optional(),
   bookingLinks: z.array(z.string()).optional(),
   isUnclaimedListing: z.boolean().optional(),
@@ -235,6 +269,8 @@ export const Review = z.looseObject({
   media: z.array(z.looseObject({ type: z.string(), imageUrl: z.string(), caption: z.string().optional() })).optional(),
   link: z.string(),
   id: z.string(),
+  /** The owner's reply, on some live reviews on 2026-12-14. */
+  response: z.looseObject({ date: z.string(), snippet: z.string() }).optional(),
 });
 export const ReviewsResponse = z.looseObject({
   searchParameters: searchParameters("reviews"),
@@ -297,16 +333,18 @@ export const PatentResult = z.looseObject({
   assignee: z.string(),
   publicationNumber: z.string(),
   language: z.string(),
-  thumbnailUrl: z.string(),
-  pdfUrl: z.string(),
+  /** thumbnailUrl, pdfUrl, position: missing in live responses on 2026-12-14 (position on every result of q "the beatles", num 40, page 2). */
+  thumbnailUrl: z.string().optional(),
+  pdfUrl: z.string().optional(),
   figures: z.array(z.looseObject({ imageUrl: z.string(), thumbnailUrl: z.string() })).optional(),
-  position: z.number(),
+  position: z.number().optional(),
 });
 export const PatentsResponse = z.looseObject({ searchParameters: searchParameters("patents"), organic: z.array(PatentResult), credits });
 
 export const AutocompleteResponse = z.looseObject({
   searchParameters: searchParameters("autocomplete"),
-  suggestions: z.array(z.looseObject({ value: z.string() })),
+  /** title and subtitle: on place suggestions in live responses on 2026-12-14. */
+  suggestions: z.array(z.looseObject({ value: z.string(), title: z.string().optional(), subtitle: z.string().optional() })),
   credits,
 });
 
