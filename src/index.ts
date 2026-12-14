@@ -128,7 +128,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         description: "Alternative terms as comma-separated string (e.g., 'tutorial,guide,course', 'documentation,manual')"
       }
     },
-    required: ["q", "gl", "hl"],
+    required: ["q"],
   };
 
   // Return list of tools with input schemas
@@ -194,17 +194,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         or
       } = request.params.arguments || {};
 
-      if (!q || !gl || !hl) {
-        throw new Error(
-          "Search query and region code and language are required"
-        );
+      if (!q) {
+        throw new Error("Search query is required");
       }
 
       try {
         const result = await searchTools.search({
           q: String(q),
-          gl: String(gl),
-          hl: String(hl),
+          gl: gl as string | undefined,
+          hl: hl as string | undefined,
           location: location as string | undefined,
           num: num as number | undefined,
           tbs: tbs as "qdr:h" | "qdr:d" | "qdr:w" | "qdr:m" | "qdr:y" | undefined,
