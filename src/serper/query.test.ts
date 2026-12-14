@@ -1,13 +1,7 @@
-import { SerperClient } from './serper-client.js';
-import { ISearchParams } from '../types/serper.js';
+import { describe, expect, it } from 'vitest';
+import { buildAdvancedQuery, SearchQuery } from './query.js';
 
-describe('SerperClient Query Building', () => {
-  let client: SerperClient;
-
-  beforeEach(() => {
-    client = new SerperClient('test-key');
-  });
-
+describe('Query building', () => {
   describe('buildAdvancedQuery', () => {
     const testCases = [
       {
@@ -78,83 +72,83 @@ describe('SerperClient Query Building', () => {
 
     testCases.forEach(({ name, input, expected }) => {
       it(name, () => {
-        expect(client['buildAdvancedQuery'](input)).toBe(expected);
+        expect(buildAdvancedQuery(input)).toBe(expected);
       });
     });
 
     // Edge cases
     describe('edge cases', () => {
       it('should handle empty query', () => {
-        const params: ISearchParams = { q: '' };
-        expect(client['buildAdvancedQuery'](params)).toBe('');
+        const params: SearchQuery = { q: '' };
+        expect(buildAdvancedQuery(params)).toBe('');
       });
 
       it('should handle query with only spaces', () => {
-        const params: ISearchParams = { q: '   ' };
-        expect(client['buildAdvancedQuery'](params)).toBe('');
+        const params: SearchQuery = { q: '   ' };
+        expect(buildAdvancedQuery(params)).toBe('');
       });
 
       it('should handle special characters in query', () => {
-        const params: ISearchParams = {
+        const params: SearchQuery = {
           q: 'test & query + more',
           site: 'example.com'
         };
-        expect(client['buildAdvancedQuery'](params)).toBe('test & query + more site:example.com');
+        expect(buildAdvancedQuery(params)).toBe('test & query + more site:example.com');
       });
 
       it('should handle empty strings for exclude/or parameters', () => {
-        const params: ISearchParams = {
+        const params: SearchQuery = {
           q: 'test',
           exclude: '',
           or: ''
         };
-        expect(client['buildAdvancedQuery'](params)).toBe('test');
+        expect(buildAdvancedQuery(params)).toBe('test');
       });
 
       it('should handle unicode characters', () => {
-        const params: ISearchParams = {
+        const params: SearchQuery = {
           q: '测试',
           site: 'example.com'
         };
-        expect(client['buildAdvancedQuery'](params)).toBe('测试 site:example.com');
+        expect(buildAdvancedQuery(params)).toBe('测试 site:example.com');
       });
 
       it('should handle multiple consecutive spaces', () => {
-        const params: ISearchParams = {
+        const params: SearchQuery = {
           q: 'test    query',
           site: 'example.com'
         };
-        expect(client['buildAdvancedQuery'](params)).toBe('test query site:example.com');
+        expect(buildAdvancedQuery(params)).toBe('test query site:example.com');
       });
     });
 
     // Error cases
     describe('error cases', () => {
       it('should handle invalid date format gracefully', () => {
-        const params: ISearchParams = {
+        const params: SearchQuery = {
           q: 'test',
           before: 'invalid-date'
         };
-        expect(client['buildAdvancedQuery'](params)).toBe('test before:invalid-date');
+        expect(buildAdvancedQuery(params)).toBe('test before:invalid-date');
       });
 
       it('should handle malformed URLs in site parameter', () => {
-        const params: ISearchParams = {
+        const params: SearchQuery = {
           q: 'test',
           site: 'not a url!'
         };
-        expect(client['buildAdvancedQuery'](params)).toBe('test site:not a url!');
+        expect(buildAdvancedQuery(params)).toBe('test site:not a url!');
       });
 
       it('should handle undefined optional parameters', () => {
-        const params: ISearchParams = {
+        const params: SearchQuery = {
           q: 'test',
           site: undefined,
           filetype: undefined,
           exclude: undefined,
           or: undefined
         };
-        expect(client['buildAdvancedQuery'](params)).toBe('test');
+        expect(buildAdvancedQuery(params)).toBe('test');
       });
     });
   });
