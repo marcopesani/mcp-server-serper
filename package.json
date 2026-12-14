@@ -1,7 +1,7 @@
 {
   "name": "serper-search-scrape-mcp-server",
   "version": "1.0.0",
-  "description": "Serper MCP Server supporting search and webpage scraping",
+  "description": "Serper MCP server: Google Search, Maps, Scholar, News, Images, Shopping, Patents, Lens and web scraping for AI agents. Stateless Streamable HTTP and stdio for Claude, Cursor, VS Code and any MCP client.",
   "type": "module",
   "bin": {
     "serper-mcp": "./build/index.js"
@@ -33,14 +33,39 @@
     "type": "git",
     "url": "git+https://github.com/marcopesani/mcp-server-serper.git"
   },
+  "homepage": "https://github.com/marcopesani/mcp-server-serper#readme",
+  "bugs": {
+    "url": "https://github.com/marcopesani/mcp-server-serper/issues"
+  },
   "keywords": [
     "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "modelcontextprotocol",
     "serper",
-    "search",
-    "scrape",
+    "serper-api",
+    "google-search",
+    "web-search",
+    "web-search-mcp",
+    "google-search-mcp",
+    "search-api",
+    "serp-api",
+    "web-scraping",
+    "scraper",
+    "google-maps",
+    "google-scholar",
+    "google-news",
+    "google-shopping",
+    "google-patents",
+    "google-lens",
     "claude",
     "claude-desktop",
-    "modelcontextprotocol"
+    "claude-code",
+    "cursor",
+    "vscode",
+    "ai-agents",
+    "llm",
+    "streamable-http"
   ],
   "author": "Marco Pesani",
   "license": "MIT",
